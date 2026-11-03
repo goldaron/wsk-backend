@@ -1,2 +1,8 @@
 node_modules/*
+.DS_Store
 .DS-store
+
+# uploads-kansion sisältö jätetään huomiotta versionhallinnassa
+uploads/*
+# pidetään tyhjä .gitkeep-tiedosto, jotta kansio säilyy gitissä
+!uploads/.gitkeep

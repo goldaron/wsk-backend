@@ -1,27 +1,71 @@
-import cats from '../models/cat-model.js';
+import { addCat, findCatById, listAllCats } from '../models/cat-model.js';
 
-const getAllCats = (req, res) => {
-  res.json(cats);
+/**
+ * Palauttaa kaikki kissat JSON-muodossa.
+ * GET /api/v1/cats
+ */
+const getCat = (req, res) => {
+  res.json(listAllCats());
 };
 
-const getOneCatById = (req, res) => {
-  const cat = cats.find(cat => cat.id === parseInt(req.params.id));
+/**
+ * Palauttaa yhden kissan ID:n perusteella tai statuskoodin 404, jos kissaa ei löydy.
+ * GET /api/v1/cats/:id
+ */
+const getCatById = (req, res) => {
+  const cat = findCatById(req.params.id);
   if (cat) {
-    return res.json(cat);
+    res.json(cat);
   } else {
-    return res.sendStatus(404);
+    res.sendStatus(404);
   }
 };
 
+/**
+ * Lisää uuden kissan mock-tietokantaan.
+ * Lukee kentät req.body:stä ja tiedostonimen req.file:stä (multer).
+ * POST /api/v1/cats
+ */
 const postCat = (req, res) => {
-  const newCat = {
-    id: cats.length + 1,
-    name: req.body.name,
-    breed: req.body.breed,
-    age: req.body.age
-  };
-  cats.push(newCat);
-  res.status(201).json(newCat);
+  // Tehtävänanto: Tulostetaan konsoliin saapunut lomakedata (req.body) ja tiedostodata (req.file)
+  console.log('Form data (req.body):', req.body);
+  console.log('File data (req.file):', req.file);
+
+  const { cat_name, weight, owner, birthdate } = req.body;
+  // Jos tiedosto ladattiin multerin kautta, otetaan sen generoima tiedostonimi (req.file.filename)
+  const filename = req.file ? req.file.filename : req.body.filename;
+
+  const result = addCat({
+    cat_name,
+    weight,
+    owner,
+    filename,
+    birthdate,
+  });
+
+  if (result.cat_id) {
+    res.status(201).json({ message: 'New cat added.', result });
+  } else {
+    res.sendStatus(400);
+  }
 };
 
-export { getAllCats, getOneCatById, postCat };
+/**
+ * Päivittää kissan tiedot.
+ * Tehtävänanto: Palauttaa kovakoodatun JSON-vastauksen { message: 'Cat item updated.' }
+ * PUT /api/v1/cats/:id
+ */
+const putCat = (req, res) => {
+  res.json({ message: 'Cat item updated.' });
+};
+
+/**
+ * Poistaa kissan.
+ * Tehtävänanto: Palauttaa kovakoodatun JSON-vastauksen { message: 'Cat item deleted.' }
+ * DELETE /api/v1/cats/:id
+ */
+const deleteCat = (req, res) => {
+  res.json({ message: 'Cat item deleted.' });
+};
+
+export { getCat, getCatById, postCat, putCat, deleteCat };

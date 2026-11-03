@@ -1,2 +1,100 @@
-### Get a cat
-GET http://localhost:3000/api/v1/cats/1
+### -------------------------------------------------------------
+### CAT ENDPOINTS (/api/v1/cats)
+### -------------------------------------------------------------
+
+### 1. Get all cats
+GET http://127.0.0.1:3000/api/v1/cats
+
+### 2. Get cat by ID (valid ID)
+GET http://127.0.0.1:3000/api/v1/cats/9592
+
+### 3. Get cat by ID (not found -> 404)
+GET http://127.0.0.1:3000/api/v1/cats/99999
+
+### 4. Add a new cat using JSON (POST)
+POST http://127.0.0.1:3000/api/v1/cats
+Content-Type: application/json
+
+{
+  "cat_name": "Garfield",
+  "weight": 7,
+  "owner": 3609,
+  "birthdate": "2020-05-15",
+  "filename": "garfield.jpg"
+}
+
+### 5. Add a new cat with file upload & thumbnail creation (Assignment 3 & 4)
+POST http://127.0.0.1:3000/api/v1/cats HTTP/1.1
+Content-Type: multipart/form-data; boundary=MyBoundary
+
+--MyBoundary
+Content-Disposition: form-data; name="cat_name"
+
+Misu
+--MyBoundary
+Content-Disposition: form-data; name="weight"
+
+6
+--MyBoundary
+Content-Disposition: form-data; name="owner"
+
+3602
+--MyBoundary
+Content-Disposition: form-data; name="birthdate"
+
+2023-10-08
+--MyBoundary
+Content-Disposition: form-data; name="cat"; filename="dog.jpg"
+Content-Type: image/jpeg
+
+< ./dog.jpg
+--MyBoundary--
+
+### 6. Update cat by ID (PUT -> returns { "message": "Cat item updated." })
+PUT http://127.0.0.1:3000/api/v1/cats/9592
+Content-Type: application/json
+
+{
+  "cat_name": "Frank Updated",
+  "weight": 12
+}
+
+### 7. Delete cat by ID (DELETE -> returns { "message": "Cat item deleted." })
+DELETE http://127.0.0.1:3000/api/v1/cats/9592
+
+
+### -------------------------------------------------------------
+### USER ENDPOINTS (/api/v1/users)
+### -------------------------------------------------------------
+
+### 8. Get all users
+GET http://127.0.0.1:3000/api/v1/users
+
+### 9. Get user by ID (valid ID)
+GET http://127.0.0.1:3000/api/v1/users/3609
+
+### 10. Get user by ID (not found -> 404)
+GET http://127.0.0.1:3000/api/v1/users/99999
+
+### 11. Add a new user (POST)
+POST http://127.0.0.1:3000/api/v1/users
+Content-Type: application/json
+
+{
+  "name": "Alice Tester",
+  "username": "alicet",
+  "email": "alice@metropolia.fi",
+  "role": "user",
+  "password": "secretpassword"
+}
+
+### 12. Update user by ID (PUT -> returns { "message": "User item updated." })
+PUT http://127.0.0.1:3000/api/v1/users/3609
+Content-Type: application/json
+
+{
+  "name": "John Doe Updated"
+}
+
+### 13. Delete user by ID (DELETE -> returns { "message": "User item deleted." })
+DELETE http://127.0.0.1:3000/api/v1/users/3609

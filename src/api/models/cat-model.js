@@ -1,81 +1,61 @@
-const cats = [
+// Mock-data kissoista
+const catItems = [
   {
-    id: 8,
-    name: 'Fluffy',
-    birthdate: '2015-06-01',
-    color: 'white',
-    breed: 'Persian',
-    weight: 4.5,
-    owner: 'Matti Meikäläinen',
-    imageUrl: 'https://placecats.com/300/240',
+    cat_id: 9592,
+    cat_name: 'Frank',
+    weight: 11,
+    owner: 3609,
+    filename: 'f3dbafakjsdfhg4',
+    birthdate: '2021-10-12',
   },
   {
-    id: 5,
-    name: 'Whiskers',
-    birthdate: '2018-09-15',
-    color: 'gray',
-    breed: 'Siamese',
-    weight: 3.2,
-    owner: 'Liisa Virtanen',
-    imageUrl: 'https://placecats.com/300/240',
-  },
-  {
-    id: 1,
-    name: 'Shadow',
-    birthdate: '2017-03-22',
-    color: 'black',
-    breed: 'Maine Coon',
-    weight: 5.1,
-    owner: 'Jukka Lahtinen',
-    imageUrl: 'https://placecats.com/300/240',
+    cat_id: 9590,
+    cat_name: 'Mittens',
+    weight: 8,
+    owner: 3602,
+    filename: 'f3dasdfkjsdfhgasdf',
+    birthdate: '2021-10-12',
   },
 ];
 
-const getAllCats = (req, res) => {
-  res.json(listAllCats());
+/**
+ * Palauttaa kaikki kissat taulukosta.
+ * @returns {Array} Lista kaikista kissoista
+ */
+const listAllCats = () => {
+  return catItems;
 };
 
-const getCatById = (req, res) => {
-  const cat = getCatById(req.params.id);
-  if (cat) {
-    res.json(cat);
-  } else {
-    res.sendStatus(404);
-  }
+/**
+ * Etsii kissan id:n perusteella.
+ * @param {number|string} id - Etsittävän kissan tunniste
+ * @returns {Object|undefined} Löydetty kissa tai undefined
+ */
+const findCatById = (id) => {
+  return catItems.find((item) => item.cat_id == id || item.id == id);
 };
 
+/**
+ * Lisää uuden kissan taulukon alkuun.
+ * Tallentaa myös multerin generoiman tiedostonimen.
+ * @param {Object} cat - Kissan tiedot (cat_name, weight, owner, filename, birthdate)
+ * @returns {Object} Objekti, joka sisältää uuden kissan id:n { cat_id: newId }
+ */
 const addCat = (cat) => {
-    const {cat_name, weight, owner, filename, birthdate} = cat;
-    const newId = cats[0].cat_id +1;
-    cats.unshift({
-      id: newId,
-      name: cat_name,
-      weight: weight,
-      owner: owner,
-      imageUrl: filename,
-      birthdate: birthdate
-    });
-    return { cat_id: newId };
-}
+  const { cat_name, weight, owner, filename, birthdate } = cat;
+  // Määritetään uudelle kissalle ID (jos taulukossa on kissoja, kasvatetaan suurinta ID:tä)
+  const newId = catItems.length > 0 ? catItems[0].cat_id + 1 : 1;
 
-const postCat = (req, res) => {
-  const result = addCat(req.body);
-  if (result.cat_id) {
-    res.status(201);
-    res.json({ message: 'New cat added.', result });
-  } else {
-    res.sendStatus(400);
-  }
+  catItems.unshift({
+    cat_id: newId,
+    cat_name,
+    weight: Number(weight),
+    owner: Number(owner),
+    filename: filename || '',
+    birthdate,
+  });
+
+  return { cat_id: newId };
 };
 
-const putCat = (req, res) => {
-  // not implemented in this example, this is homework
-  res.sendStatus(200);
-};
-
-const deleteCat = (req, res) => {
-  // not implemented in this example, this is homework
-  res.sendStatus(200);
-};
-
-export { getAllCats, getCatById, postCat, putCat, deleteCat };
+export { listAllCats, findCatById, addCat };

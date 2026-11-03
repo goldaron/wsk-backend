@@ -1,18 +1,21 @@
 import express from 'express';
-import router from './api/index.js';
+import api from './api/index.js';
 
-const hostname = 'localhost';
-const port = 3000;
 const app = express();
 
-// Käynnistää HTTP- palvelimen ja kuuntelee pyyntöjä määritetyssä portissa ja isäntänimessä.
-app.listen(port, hostname, () => {
-  console.log(`Server running at http://${hostname}:${port}/`);
-});
-
+// Jäsennetään saapuvat pyynnöt, joissa on JSON-muotoinen data (Content-Type: application/json)
 app.use(express.json());
 
-app.use('/api/v1', router);
+// Jäsennetään URL-enkoodattu data, kuten perinteiset HTML-lomakkeet
+app.use(express.urlencoded({ extended: true }));
 
-// app.use('/img', express.static('public'));
+// Tarjoillaan staattiset tiedostot "public"-kansiosta (esim. HTML, CSS, kuvat)
 app.use(express.static('public'));
+
+// Tarjoillaan myös palvelimelle ladatut kuvat uploads-kansiosta staattisina tiedostoina
+app.use('/uploads', express.static('uploads'));
+
+// Kiinnitetään API-reitit polun /api/v1 alle
+app.use('/api/v1', api);
+
+export default app;
