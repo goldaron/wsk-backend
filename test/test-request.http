@@ -1,0 +1,2 @@
+### Get a cat
+GET http://localhost:3000/api/v1/cats/1
