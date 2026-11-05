@@ -5,8 +5,8 @@
 ### 1. Get all cats
 GET http://127.0.0.1:3000/api/v1/cats
 
-### 2. Get cat by ID (valid ID)
-GET http://127.0.0.1:3000/api/v1/cats/9592
+### 2. Get cat by ID (valid ID, esim. 41 tietokannassa)
+GET http://127.0.0.1:3000/api/v1/cats/41
 
 ### 3. Get cat by ID (not found -> 404)
 GET http://127.0.0.1:3000/api/v1/cats/99999
@@ -18,7 +18,7 @@ Content-Type: application/json
 {
   "cat_name": "Garfield",
   "weight": 7,
-  "owner": 3609,
+  "owner": 37,
   "birthdate": "2020-05-15",
   "filename": "garfield.jpg"
 }
@@ -38,7 +38,7 @@ Content-Disposition: form-data; name="weight"
 --MyBoundary
 Content-Disposition: form-data; name="owner"
 
-3602
+37
 --MyBoundary
 Content-Disposition: form-data; name="birthdate"
 
@@ -50,17 +50,17 @@ Content-Type: image/jpeg
 < ./dog.jpg
 --MyBoundary--
 
-### 6. Update cat by ID (PUT -> returns { "message": "Cat item updated." })
-PUT http://127.0.0.1:3000/api/v1/cats/9592
+### 6. Update cat by ID (PUT)
+PUT http://127.0.0.1:3000/api/v1/cats/41
 Content-Type: application/json
 
 {
-  "cat_name": "Frank Updated",
-  "weight": 12
+  "cat_name": "Siiri Updated",
+  "weight": 5
 }
 
-### 7. Delete cat by ID (DELETE -> returns { "message": "Cat item deleted." })
-DELETE http://127.0.0.1:3000/api/v1/cats/9592
+### 7. Delete cat by ID (DELETE)
+DELETE http://127.0.0.1:3000/api/v1/cats/41
 
 
 ### -------------------------------------------------------------
@@ -70,13 +70,16 @@ DELETE http://127.0.0.1:3000/api/v1/cats/9592
 ### 8. Get all users
 GET http://127.0.0.1:3000/api/v1/users
 
-### 9. Get user by ID (valid ID)
-GET http://127.0.0.1:3000/api/v1/users/3609
+### 9. Get user by ID (valid ID, esim. 37 tietokannassa)
+GET http://127.0.0.1:3000/api/v1/users/37
 
 ### 10. Get user by ID (not found -> 404)
 GET http://127.0.0.1:3000/api/v1/users/99999
 
-### 11. Add a new user (POST)
+### 11. Get cats by user ID (Assignment 5)
+GET http://127.0.0.1:3000/api/v1/users/37/cats
+
+### 12. Add a new user (POST)
 POST http://127.0.0.1:3000/api/v1/users
 Content-Type: application/json
 
@@ -88,13 +91,13 @@ Content-Type: application/json
   "password": "secretpassword"
 }
 
-### 12. Update user by ID (PUT -> returns { "message": "User item updated." })
-PUT http://127.0.0.1:3000/api/v1/users/3609
+### 13. Update user by ID (PUT)
+PUT http://127.0.0.1:3000/api/v1/users/37
 Content-Type: application/json
 
 {
-  "name": "John Doe Updated"
+  "name": "Test User Updated"
 }
 
-### 13. Delete user by ID (DELETE -> returns { "message": "User item deleted." })
-DELETE http://127.0.0.1:3000/api/v1/users/3609
+### 14. Delete user by ID (DELETE -> poistaa transaktiolla myös käyttäjän kissat)
+DELETE http://127.0.0.1:3000/api/v1/users/37

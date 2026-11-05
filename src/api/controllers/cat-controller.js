@@ -4,20 +4,29 @@ import { addCat, findCatById, listAllCats } from '../models/cat-model.js';
  * Palauttaa kaikki kissat JSON-muodossa.
  * GET /api/v1/cats
  */
-const getCat = (req, res) => {
-  res.json(listAllCats());
+const getCat = async (req, res, next) => {
+  try {
+    const cats = await listAllCats();
+    res.json(cats);
+  } catch (error) {
+    next(error);
+  }
 };
 
 /**
  * Palauttaa yhden kissan ID:n perusteella tai statuskoodin 404, jos kissaa ei löydy.
  * GET /api/v1/cats/:id
  */
-const getCatById = (req, res) => {
-  const cat = findCatById(req.params.id);
-  if (cat) {
-    res.json(cat);
-  } else {
-    res.sendStatus(404);
+const getCatById = async (req, res, next) => {
+  try {
+    const cat = await findCatById(req.params.id);
+    if (cat) {
+      res.json(cat);
+    } else {
+      res.sendStatus(404);
+    }
+  } catch (error) {
+    next(error);
   }
 };
 

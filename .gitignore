@@ -1,6 +1,7 @@
 node_modules/*
 .DS_Store
 .DS-store
+.env
 
 # uploads-kansion sisältö jätetään huomiotta versionhallinnassa
 uploads/*

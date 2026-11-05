@@ -1,55 +1,111 @@
-import { addUser, findUserById, listAllUsers } from '../models/user-model.js';
+import {
+  addUser,
+  findCatsByUserId,
+  findUserById,
+  listAllUsers,
+  modifyUser,
+  removeUser,
+} from '../models/user-model.js';
 
 /**
- * Palauttaa kaikki käyttäjät JSON-muodossa.
+ * Palauttaa kaikki käyttäjät tietokannasta JSON-muodossa.
  * GET /api/v1/users
  */
-const getUser = (req, res) => {
-  res.json(listAllUsers());
+const getUser = async (req, res, next) => {
+  try {
+    const users = await listAllUsers();
+    res.json(users);
+  } catch (error) {
+    next(error);
+  }
 };
 
 /**
  * Palauttaa yhden käyttäjän ID:n perusteella tai statuskoodin 404, jos käyttäjää ei löydy.
  * GET /api/v1/users/:id
  */
-const getUserById = (req, res) => {
-  const user = findUserById(req.params.id);
-  if (user) {
-    res.json(user);
-  } else {
-    res.sendStatus(404);
+const getUserById = async (req, res, next) => {
+  try {
+    const user = await findUserById(req.params.id);
+    if (user) {
+      res.json(user);
+    } else {
+      res.sendStatus(404);
+    }
+  } catch (error) {
+    next(error);
   }
 };
 
 /**
- * Lisää uuden käyttäjän mock-tietokantaan.
+ * Lisää uuden käyttäjän tietokantaan.
  * POST /api/v1/users
  */
-const postUser = (req, res) => {
-  const result = addUser(req.body);
-  if (result.user_id) {
-    res.status(201).json({ message: 'New user added.', result });
-  } else {
-    res.sendStatus(400);
+const postUser = async (req, res, next) => {
+  try {
+    const result = await addUser(req.body);
+    if (result && result.user_id) {
+      res.status(201).json({ message: 'New user added.', result });
+    } else {
+      res.sendStatus(400);
+    }
+  } catch (error) {
+    next(error);
   }
 };
 
 /**
- * Päivittää käyttäjän tiedot.
- * Tehtävänanto: Palauttaa kovakoodatun JSON-vastauksen { message: 'User item updated.' }
+ * Päivittää käyttäjän tiedot tietokantaan.
  * PUT /api/v1/users/:id
  */
-const putUser = (req, res) => {
-  res.json({ message: 'User item updated.' });
+const putUser = async (req, res, next) => {
+  try {
+    const result = await modifyUser(req.body, req.params.id);
+    if (result) {
+      res.json({ message: 'User item updated.', result });
+    } else {
+      res.sendStatus(404);
+    }
+  } catch (error) {
+    next(error);
+  }
 };
 
 /**
- * Poistaa käyttäjän.
- * Tehtävänanto: Palauttaa kovakoodatun JSON-vastauksen { message: 'User item deleted.' }
+ * Poistaa käyttäjän ja kaikki tämän kissat transaktiota käyttäen.
  * DELETE /api/v1/users/:id
  */
-const deleteUser = (req, res) => {
-  res.json({ message: 'User item deleted.' });
+const deleteUser = async (req, res, next) => {
+  try {
+    const result = await removeUser(req.params.id);
+    if (result) {
+      res.json({ message: 'User item deleted.', result });
+    } else {
+      res.sendStatus(404);
+    }
+  } catch (error) {
+    next(error);
+  }
 };
 
-export { getUser, getUserById, postUser, putUser, deleteUser };
+/**
+ * Hakee tietyn käyttäjän omistamat kissat.
+ * GET /api/v1/users/:id/cats
+ */
+const getUserCats = async (req, res, next) => {
+  try {
+    const cats = await findCatsByUserId(req.params.id);
+    res.json(cats);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export {
+  getUser,
+  getUserById,
+  postUser,
+  putUser,
+  deleteUser,
+  getUserCats,
+};
