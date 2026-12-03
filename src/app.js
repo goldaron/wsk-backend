@@ -1,7 +1,11 @@
 import express from 'express';
+import cors from 'cors';
 import api from './api/index.js';
 
 const app = express();
+
+// Sallitaan CORS (Cross-Origin Resource Sharing)
+app.use(cors());
 
 // Jäsennetään saapuvat pyynnöt, joissa on JSON-muotoinen data (Content-Type: application/json)
 app.use(express.json());

@@ -29,6 +29,23 @@ const findUserById = async (id) => {
 };
 
 /**
+ * Etsii käyttäjän käyttäjänimen (username) perusteella kirjautumista varten.
+ * Palauttaa myös salasanatiivisteen vertailua varten.
+ * @param {string} username - Haettava käyttäjätunnus
+ * @returns {Promise<Object|false>} Käyttäjäobjekti tai false
+ */
+const findUserByUsername = async (username) => {
+  const [rows] = await promisePool.execute(
+    'SELECT * FROM wsk_users WHERE username = ?',
+    [username]
+  );
+  if (rows.length === 0) {
+    return false;
+  }
+  return rows[0];
+};
+
+/**
  * Lisää uuden käyttäjän tietokantaan.
  * @param {Object} user - Käyttäjän tiedot (name, username, email, password, role)
  * @returns {Promise<Object|false>} { user_id: insertId } tai false
@@ -65,48 +82,38 @@ const modifyUser = async (user, id) => {
 
 /**
  * Poistaa käyttäjän ja kaikki käyttäjälle kuuluvat kissat transaktiolla (data integrity).
- * Transaktio varmistaa, että kissat ja käyttäjä poistetaan yhdessä atomisesti,
- * eikä viiteavainrajoite (foreign key constraint) estä poistoa.
  * @param {number|string} id - Poistettavan käyttäjän ID
  * @returns {Promise<Object|false>} { message: 'success' } tai false
  */
 const removeUser = async (id) => {
   const connection = await promisePool.getConnection();
   try {
-    // Aloitetaan transaktio
     await connection.beginTransaction();
 
-    // 1. Poistetaan ensin käyttäjälle kuuluvat kissat viiteavaimen vuoksi
     await connection.execute('DELETE FROM wsk_cats WHERE owner = ?', [id]);
 
-    // 2. Poistetaan itse käyttäjä
     const [result] = await connection.execute(
       'DELETE FROM wsk_users WHERE user_id = ?',
       [id]
     );
 
     if (result.affectedRows === 0) {
-      // Jos käyttäjää ei löytynyt, perutaan muutokset
       await connection.rollback();
       return false;
     }
 
-    // 3. Vahvistetaan transaktio
     await connection.commit();
     return { message: 'success' };
   } catch (error) {
-    // Virhetilanteessa perutaan kaikki transaktion toimenpiteet
     await connection.rollback();
     throw error;
   } finally {
-    // Vapautetaan yhteys aina takaisin connection pooliin
     connection.release();
   }
 };
 
 /**
  * Hakee tietyn käyttäjän omistamat kissat.
- * Mukana myös omistajan nimi (owner_name).
  * @param {number|string} userId - Käyttäjän ID
  * @returns {Promise<Array>} Lista käyttäjän kissoista
  */
@@ -124,6 +131,7 @@ const findCatsByUserId = async (userId) => {
 export {
   listAllUsers,
   findUserById,
+  findUserByUsername,
   addUser,
   modifyUser,
   removeUser,

@@ -1,33 +1,33 @@
 import express from 'express';
 import multer from 'multer';
 import {
+  deleteCat,
   getCat,
   getCatById,
   postCat,
   putCat,
-  deleteCat,
 } from '../controllers/cat-controller.js';
 import { createThumbnail } from '../../middlewares/upload.js';
+import { authenticateToken } from '../../middlewares/authentication.js';
 
-// Määritellään multer-tallennuskansio uploads-kansioon (Assignment 3)
 const upload = multer({ dest: 'uploads/' });
 
 const catRouter = express.Router();
 
-// GET /api/v1/cats - hakee kaikki kissat
-// POST /api/v1/cats - lataa kuvan (kenttä: 'cat'), luo thumbnailin ja lisää uuden kissan (Assignment 3 & 4)
+// GET /api/v1/cats - hakee kaikki kissat (julkinen)
+// POST /api/v1/cats - vaatii autentikoinnin, tallentaa kuvan ja luo thumbnailin
 catRouter
   .route('/')
   .get(getCat)
-  .post(upload.single('cat'), createThumbnail, postCat);
+  .post(authenticateToken, upload.single('cat'), createThumbnail, postCat);
 
-// GET /api/v1/cats/:id - hakee yhden kissan id:n perusteella
-// PUT /api/v1/cats/:id - päivittää kissan tiedot
-// DELETE /api/v1/cats/:id - poistaa kissan
+// GET /api/v1/cats/:id - hakee kissan id:llä (julkinen)
+// PUT /api/v1/cats/:id - vaatii autentikoinnin; vain omistaja tai admin saa muokata
+// DELETE /api/v1/cats/:id - vaatii autentikoinnin; vain omistaja tai admin saa poistaa
 catRouter
   .route('/:id')
   .get(getCatById)
-  .put(putCat)
-  .delete(deleteCat);
+  .put(authenticateToken, putCat)
+  .delete(authenticateToken, deleteCat);
 
 export default catRouter;

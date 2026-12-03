@@ -1,30 +1,52 @@
 ### -------------------------------------------------------------
-### CAT ENDPOINTS (/api/v1/cats)
+### AUTHENTICATION ENDPOINTS (/api/v1/auth) (Assignment 6)
 ### -------------------------------------------------------------
 
-### 1. Get all cats
-GET http://127.0.0.1:3000/api/v1/cats
-
-### 2. Get cat by ID (valid ID, esim. 41 tietokannassa)
-GET http://127.0.0.1:3000/api/v1/cats/41
-
-### 3. Get cat by ID (not found -> 404)
-GET http://127.0.0.1:3000/api/v1/cats/99999
-
-### 4. Add a new cat using JSON (POST)
-POST http://127.0.0.1:3000/api/v1/cats
+### 1. Login with user credentials (tallennetaan vastaus muuttujaan 'login')
+# @name login
+POST http://127.0.0.1:3000/api/v1/auth/login
 Content-Type: application/json
 
 {
-  "cat_name": "Garfield",
-  "weight": 7,
-  "owner": 37,
-  "birthdate": "2020-05-15",
-  "filename": "garfield.jpg"
+  "username": "john",
+  "password": "password"
 }
 
-### 5. Add a new cat with file upload & thumbnail creation (Assignment 3 & 4)
+### Tallenna saatu token muuttujaan helppoa testausta varten:
+@authToken = {{login.response.body.token}}
+
+
+### 2. Login with admin credentials
+# @name adminLogin
+POST http://127.0.0.1:3000/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "password"
+}
+
+@adminToken = {{adminLogin.response.body.token}}
+
+
+### 3. Get my own info with token (GET /api/v1/auth/me)
+GET http://127.0.0.1:3000/api/v1/auth/me
+Authorization: Bearer {{authToken}}
+
+
+### -------------------------------------------------------------
+### CAT ENDPOINTS (/api/v1/cats)
+### -------------------------------------------------------------
+
+### 4. Get all cats (mukana omistajan nimi 'owner_name')
+GET http://127.0.0.1:3000/api/v1/cats
+
+### 5. Get cat by ID
+GET http://127.0.0.1:3000/api/v1/cats/41
+
+### 6. Add a new cat with file upload & thumbnail creation (Suojattu reitti, vaatii tokenin)
 POST http://127.0.0.1:3000/api/v1/cats HTTP/1.1
+Authorization: Bearer {{authToken}}
 Content-Type: multipart/form-data; boundary=MyBoundary
 
 --MyBoundary
@@ -36,10 +58,6 @@ Content-Disposition: form-data; name="weight"
 
 6
 --MyBoundary
-Content-Disposition: form-data; name="owner"
-
-37
---MyBoundary
 Content-Disposition: form-data; name="birthdate"
 
 2023-10-08
@@ -50,8 +68,9 @@ Content-Type: image/jpeg
 < ./dog.jpg
 --MyBoundary--
 
-### 6. Update cat by ID (PUT)
+### 7. Update cat by ID (Suojattu: vain omistaja tai admin)
 PUT http://127.0.0.1:3000/api/v1/cats/41
+Authorization: Bearer {{authToken}}
 Content-Type: application/json
 
 {
@@ -59,27 +78,25 @@ Content-Type: application/json
   "weight": 5
 }
 
-### 7. Delete cat by ID (DELETE)
+### 8. Delete cat by ID (Suojattu: vain omistaja tai admin)
 DELETE http://127.0.0.1:3000/api/v1/cats/41
+Authorization: Bearer {{authToken}}
 
 
 ### -------------------------------------------------------------
 ### USER ENDPOINTS (/api/v1/users)
 ### -------------------------------------------------------------
 
-### 8. Get all users
+### 9. Get all users
 GET http://127.0.0.1:3000/api/v1/users
 
-### 9. Get user by ID (valid ID, esim. 37 tietokannassa)
+### 10. Get user by ID
 GET http://127.0.0.1:3000/api/v1/users/37
 
-### 10. Get user by ID (not found -> 404)
-GET http://127.0.0.1:3000/api/v1/users/99999
-
-### 11. Get cats by user ID (Assignment 5)
+### 11. Get cats by user ID
 GET http://127.0.0.1:3000/api/v1/users/37/cats
 
-### 12. Add a new user (POST)
+### 12. Add a new user (POST - salasana tiivistetään automaattisesti bcryptillä)
 POST http://127.0.0.1:3000/api/v1/users
 Content-Type: application/json
 
@@ -91,13 +108,15 @@ Content-Type: application/json
   "password": "secretpassword"
 }
 
-### 13. Update user by ID (PUT)
+### 13. Update user by ID (Suojattu: vain käyttäjä itse tai admin)
 PUT http://127.0.0.1:3000/api/v1/users/37
+Authorization: Bearer {{authToken}}
 Content-Type: application/json
 
 {
   "name": "Test User Updated"
 }
 
-### 14. Delete user by ID (DELETE -> poistaa transaktiolla myös käyttäjän kissat)
+### 14. Delete user by ID (Suojattu: vain käyttäjä itse tai admin)
 DELETE http://127.0.0.1:3000/api/v1/users/37
+Authorization: Bearer {{authToken}}

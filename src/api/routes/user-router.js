@@ -7,11 +7,12 @@ import {
   postUser,
   putUser,
 } from '../controllers/user-controller.js';
+import { authenticateToken } from '../../middlewares/authentication.js';
 
 const userRouter = express.Router();
 
 // GET /api/v1/users - hakee kaikki käyttäjät tietokannasta
-// POST /api/v1/users - lisää uuden käyttäjän tietokantaan
+// POST /api/v1/users - lisää uuden käyttäjän (salasana tiivistetään)
 userRouter
   .route('/')
   .get(getUser)
@@ -22,13 +23,13 @@ userRouter
   .route('/:id/cats')
   .get(getUserCats);
 
-// GET /api/v1/users/:id - hakee yhden käyttäjän id:n perusteella tietokannasta
-// PUT /api/v1/users/:id - päivittää käyttäjän tiedot tietokantaan
-// DELETE /api/v1/users/:id - poistaa käyttäjän ja hänen kissansa transaktiolla
+// GET /api/v1/users/:id - hakee yhden käyttäjän tiedot
+// PUT /api/v1/users/:id - vaatii autentikoinnin; vain käyttäjä itse tai admin saa muokata
+// DELETE /api/v1/users/:id - vaatii autentikoinnin; vain käyttäjä itse tai admin saa poistaa
 userRouter
   .route('/:id')
   .get(getUserById)
-  .put(putUser)
-  .delete(deleteUser);
+  .put(authenticateToken, putUser)
+  .delete(authenticateToken, deleteUser);
 
 export default userRouter;

@@ -1,3 +1,4 @@
+import bcrypt from 'bcryptjs';
 import {
   addUser,
   findCatsByUserId,
@@ -39,10 +40,15 @@ const getUserById = async (req, res, next) => {
 
 /**
  * Lisää uuden käyttäjän tietokantaan.
+ * Tiivistää salasanan (bcrypt) ennen tietokantaan tallentamista.
  * POST /api/v1/users
  */
 const postUser = async (req, res, next) => {
   try {
+    if (req.body.password) {
+      req.body.password = await bcrypt.hash(req.body.password, 10);
+    }
+
     const result = await addUser(req.body);
     if (result && result.user_id) {
       res.status(201).json({ message: 'New user added.', result });
@@ -56,11 +62,30 @@ const postUser = async (req, res, next) => {
 
 /**
  * Päivittää käyttäjän tiedot tietokantaan.
+ * Vain käyttäjä itse tai admin-roolin omaava käyttäjä saa päivittää tiedot.
  * PUT /api/v1/users/:id
  */
 const putUser = async (req, res, next) => {
   try {
-    const result = await modifyUser(req.body, req.params.id);
+    // Autorisointitarkistus
+    if (
+      res.locals.user.role !== 'admin' &&
+      res.locals.user.user_id !== Number(req.params.id)
+    ) {
+      return res.status(403).json({ message: 'Forbidden' });
+    }
+
+    const updateData = { ...req.body };
+    delete updateData.user_id;
+    if (res.locals.user.role !== 'admin') {
+      delete updateData.role;
+    }
+
+    if (updateData.password) {
+      updateData.password = await bcrypt.hash(updateData.password, 10);
+    }
+
+    const result = await modifyUser(updateData, req.params.id);
     if (result) {
       res.json({ message: 'User item updated.', result });
     } else {
@@ -72,11 +97,20 @@ const putUser = async (req, res, next) => {
 };
 
 /**
- * Poistaa käyttäjän ja kaikki tämän kissat transaktiota käyttäen.
+ * Poistaa käyttäjän ja tämän kissat transaktiolla.
+ * Vain käyttäjä itse tai admin-roolin omaava käyttäjä saa poistaa tilin.
  * DELETE /api/v1/users/:id
  */
 const deleteUser = async (req, res, next) => {
   try {
+    // Autorisointitarkistus
+    if (
+      res.locals.user.role !== 'admin' &&
+      res.locals.user.user_id !== Number(req.params.id)
+    ) {
+      return res.status(403).json({ message: 'Forbidden' });
+    }
+
     const result = await removeUser(req.params.id);
     if (result) {
       res.json({ message: 'User item deleted.', result });
