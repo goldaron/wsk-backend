@@ -36,3 +36,9 @@ Express.js REST API -palvelin Web-sovelluskehitys (WSK) -kurssin Week 3 -tehtäv
 - `POST /api/v1/users` – Julkinen. Rekisteröi uuden käyttäjän (salasana tiivistetään bcryptillä).
 - `PUT /api/v1/users/:id` – Vaatii kirjautumisen (JWT). Vain käyttäjä itse tai `admin` saa muokata (roolia voi muuttaa vain `admin`).
 - `DELETE /api/v1/users/:id` – Vaatii kirjautumisen (JWT). Vain käyttäjä itse tai `admin` saa poistaa (poistaa samalla käyttäjän kissat transaktiossa).
+
+## Virheenkäsittely ja syötteiden validointi (Assignment 7)
+
+- Kaikki tuntemattomat reitit käsitellään `notFoundHandler`-middlewarella (`404 Not Found`) ja kaikki virheet palautetaan yhtenäisessä JSON-muodossa `errorHandler`-middlewaren kautta: `{ "error": { "message": "...", "status": 400 } }`.
+- Kaikki syötteet validoidaan ja sanitoidaan `express-validator`-kirjastolla ja `validationErrors`-middlewarella.
+- Tiedostolataukset rajoitetaan Multerin `limits`- (max 10 MB) ja `fileFilter`-asetuksilla vain kuva- ja videotiedostoihin (`src/middlewares/upload.js`).

@@ -14,20 +14,25 @@ const postLogin = async (req, res, next) => {
     const { username, password } = req.body;
 
     if (!username || !password) {
-      return res.status(400).json({ message: 'Username and password required' });
+      const error = new Error('Username and password required');
+      error.status = 400;
+      return next(error);
     }
 
     const user = await findUserByUsername(username);
     if (!user) {
-      return res.status(401).json({ message: 'Invalid username or password' });
+      const error = new Error('Invalid username or password');
+      error.status = 401;
+      return next(error);
     }
 
     const passwordMatch = await bcrypt.compare(password, user.password);
     if (!passwordMatch) {
-      return res.status(401).json({ message: 'Invalid username or password' });
+      const error = new Error('Invalid username or password');
+      error.status = 401;
+      return next(error);
     }
 
-    // Luodaan käyttäjäolio ilman salasanaa tokenia ja vastausta varten
     const userWithNoPassword = {
       user_id: user.user_id,
       name: user.name,
@@ -36,7 +41,6 @@ const postLogin = async (req, res, next) => {
       role: user.role,
     };
 
-    // Allekirjoitetaan JWT-token käyttäen .env-tiedostosta luettua JWT_SECRET-avainta
     const token = jwt.sign(userWithNoPassword, process.env.JWT_SECRET, {
       expiresIn: '24h',
     });
@@ -55,11 +59,13 @@ const postLogin = async (req, res, next) => {
  * Palauttaa sisäänkirjautuneen käyttäjän omat tiedot tokenin perusteella.
  * GET /api/v1/auth/me
  */
-const getMe = async (req, res) => {
+const getMe = async (req, res, next) => {
   if (res.locals.user) {
     res.json({ message: 'token ok', user: res.locals.user });
   } else {
-    res.sendStatus(401);
+    const error = new Error('Unauthorized');
+    error.status = 401;
+    next(error);
   }
 };
 

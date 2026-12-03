@@ -22,17 +22,18 @@ const getUser = async (req, res, next) => {
 };
 
 /**
- * Palauttaa yhden käyttäjän ID:n perusteella tai statuskoodin 404, jos käyttäjää ei löydy.
+ * Palauttaa yhden käyttäjän ID:n perusteella tai välittää 404-virheen.
  * GET /api/v1/users/:id
  */
 const getUserById = async (req, res, next) => {
   try {
     const user = await findUserById(req.params.id);
-    if (user) {
-      res.json(user);
-    } else {
-      res.sendStatus(404);
+    if (!user) {
+      const error = new Error('User not found');
+      error.status = 404;
+      return next(error);
     }
+    res.json(user);
   } catch (error) {
     next(error);
   }
@@ -45,17 +46,29 @@ const getUserById = async (req, res, next) => {
  */
 const postUser = async (req, res, next) => {
   try {
-    if (req.body.password) {
-      req.body.password = await bcrypt.hash(req.body.password, 10);
+    const { name, username, email, password, role } = req.body;
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    const result = await addUser({
+      name,
+      username,
+      email,
+      password: hashedPassword,
+      role: role || 'user',
+    });
+
+    if (!result || !result.user_id) {
+      const error = new Error('Failed to add user');
+      error.status = 400;
+      return next(error);
     }
 
-    const result = await addUser(req.body);
-    if (result && result.user_id) {
-      res.status(201).json({ message: 'New user added.', result });
-    } else {
-      res.sendStatus(400);
-    }
+    res.status(201).json({ message: 'New user added.', result });
   } catch (error) {
+    if (error.code === 'ER_DUP_ENTRY') {
+      error.status = 409;
+      error.message = 'Username or email already exists';
+    }
     next(error);
   }
 };
@@ -67,18 +80,31 @@ const postUser = async (req, res, next) => {
  */
 const putUser = async (req, res, next) => {
   try {
-    // Autorisointitarkistus
     if (
       res.locals.user.role !== 'admin' &&
       res.locals.user.user_id !== Number(req.params.id)
     ) {
-      return res.status(403).json({ message: 'Forbidden' });
+      const error = new Error('Forbidden');
+      error.status = 403;
+      return next(error);
     }
 
-    const updateData = { ...req.body };
-    delete updateData.user_id;
-    if (res.locals.user.role !== 'admin') {
-      delete updateData.role;
+    const allowedFields = ['name', 'username', 'email', 'password'];
+    if (res.locals.user.role === 'admin') {
+      allowedFields.push('role');
+    }
+
+    const updateData = {};
+    for (const field of allowedFields) {
+      if (req.body[field] !== undefined) {
+        updateData[field] = req.body[field];
+      }
+    }
+
+    if (Object.keys(updateData).length === 0) {
+      const error = new Error('No valid fields provided for update');
+      error.status = 400;
+      return next(error);
     }
 
     if (updateData.password) {
@@ -86,12 +112,18 @@ const putUser = async (req, res, next) => {
     }
 
     const result = await modifyUser(updateData, req.params.id);
-    if (result) {
-      res.json({ message: 'User item updated.', result });
-    } else {
-      res.sendStatus(404);
+    if (!result) {
+      const error = new Error('User not found');
+      error.status = 404;
+      return next(error);
     }
+
+    res.json({ message: 'User item updated.', result });
   } catch (error) {
+    if (error.code === 'ER_DUP_ENTRY') {
+      error.status = 409;
+      error.message = 'Username or email already exists';
+    }
     next(error);
   }
 };
@@ -103,20 +135,23 @@ const putUser = async (req, res, next) => {
  */
 const deleteUser = async (req, res, next) => {
   try {
-    // Autorisointitarkistus
     if (
       res.locals.user.role !== 'admin' &&
       res.locals.user.user_id !== Number(req.params.id)
     ) {
-      return res.status(403).json({ message: 'Forbidden' });
+      const error = new Error('Forbidden');
+      error.status = 403;
+      return next(error);
     }
 
     const result = await removeUser(req.params.id);
-    if (result) {
-      res.json({ message: 'User item deleted.', result });
-    } else {
-      res.sendStatus(404);
+    if (!result) {
+      const error = new Error('User not found');
+      error.status = 404;
+      return next(error);
     }
+
+    res.json({ message: 'User item deleted.', result });
   } catch (error) {
     next(error);
   }

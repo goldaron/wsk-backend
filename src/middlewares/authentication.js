@@ -11,7 +11,9 @@ const authenticateToken = (req, res, next) => {
   const token = authHeader && authHeader.split(' ')[1];
 
   if (!token) {
-    return res.status(401).json({ message: 'Authentication token required' });
+    const error = new Error('Authentication token required');
+    error.status = 401;
+    return next(error);
   }
 
   try {
@@ -19,7 +21,9 @@ const authenticateToken = (req, res, next) => {
     res.locals.user = verifiedUser;
     next();
   } catch {
-    return res.status(403).json({ message: 'invalid token' });
+    const error = new Error('Invalid token');
+    error.status = 403;
+    return next(error);
   }
 };
 

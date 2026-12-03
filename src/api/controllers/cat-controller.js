@@ -20,17 +20,18 @@ const getCat = async (req, res, next) => {
 };
 
 /**
- * Palauttaa yhden kissan ID:n perusteella tai statuskoodin 404, jos kissaa ei löydy.
+ * Palauttaa yhden kissan ID:n perusteella tai välittää 404-virheen virheenkäsittelijälle.
  * GET /api/v1/cats/:id
  */
 const getCatById = async (req, res, next) => {
   try {
     const cat = await findCatById(req.params.id);
-    if (cat) {
-      res.json(cat);
-    } else {
-      res.sendStatus(404);
+    if (!cat) {
+      const error = new Error('Cat not found');
+      error.status = 404;
+      return next(error);
     }
+    res.json(cat);
   } catch (error) {
     next(error);
   }
@@ -38,18 +39,23 @@ const getCatById = async (req, res, next) => {
 
 /**
  * Lisää uuden kissan tietokantaan.
- * Asettaa omistajaksi kirjautuneen käyttäjän ID:n (res.locals.user.user_id).
+ * Vaatii ladatun tiedoston (req.file). Asettaa omistajaksi kirjautuneen käyttäjän ID:n.
  * POST /api/v1/cats
  */
 const postCat = async (req, res, next) => {
   try {
-    console.log('Form data (req.body):', req.body);
-    console.log('File data (req.file):', req.file);
+    if (!req.file) {
+      const error = new Error('Invalid or missing file');
+      error.status = 400;
+      return next(error);
+    }
 
     const { cat_name, weight, birthdate } = req.body;
-    const filename = req.file ? req.file.filename : req.body.filename;
-    // Otetaan omistajan id kirjautuneelta käyttäjältä tai pyynnön bodysta
-    const owner = res.locals.user ? res.locals.user.user_id : req.body.owner;
+    const filename = req.file.filename;
+    const owner =
+      res.locals.user.role === 'admin' && req.body.owner
+        ? Number(req.body.owner)
+        : res.locals.user.user_id;
 
     const result = await addCat({
       cat_name,
@@ -59,11 +65,13 @@ const postCat = async (req, res, next) => {
       birthdate,
     });
 
-    if (result && result.cat_id) {
-      res.status(201).json({ message: 'New cat added.', result });
-    } else {
-      res.sendStatus(400);
+    if (!result || !result.cat_id) {
+      const error = new Error('Failed to add cat');
+      error.status = 400;
+      return next(error);
     }
+
+    res.status(201).json({ message: 'New cat added.', result });
   } catch (error) {
     next(error);
   }
@@ -78,21 +86,36 @@ const putCat = async (req, res, next) => {
   try {
     const cat = await findCatById(req.params.id);
     if (!cat) {
-      return res.sendStatus(404);
+      const error = new Error('Cat not found');
+      error.status = 404;
+      return next(error);
     }
 
-    // Autorisointitarkistus
     if (
       res.locals.user.role !== 'admin' &&
       res.locals.user.user_id !== cat.owner
     ) {
-      return res.status(403).json({ message: 'Forbidden' });
+      const error = new Error('Forbidden');
+      error.status = 403;
+      return next(error);
     }
 
-    const updateData = { ...req.body };
-    delete updateData.cat_id;
-    if (res.locals.user.role !== 'admin') {
-      delete updateData.owner;
+    const allowedFields = ['cat_name', 'weight', 'birthdate'];
+    if (res.locals.user.role === 'admin') {
+      allowedFields.push('owner');
+    }
+
+    const updateData = {};
+    for (const field of allowedFields) {
+      if (req.body[field] !== undefined) {
+        updateData[field] = req.body[field];
+      }
+    }
+
+    if (Object.keys(updateData).length === 0) {
+      const error = new Error('No valid fields provided for update');
+      error.status = 400;
+      return next(error);
     }
 
     const result = await modifyCat(
@@ -101,11 +124,14 @@ const putCat = async (req, res, next) => {
       res.locals.user.user_id,
       res.locals.user.role
     );
-    if (result) {
-      res.json({ message: 'Cat item updated.', result });
-    } else {
-      res.sendStatus(404);
+
+    if (!result) {
+      const error = new Error('Cat not found or update failed');
+      error.status = 404;
+      return next(error);
     }
+
+    res.json({ message: 'Cat item updated.', result });
   } catch (error) {
     next(error);
   }
@@ -120,15 +146,18 @@ const deleteCat = async (req, res, next) => {
   try {
     const cat = await findCatById(req.params.id);
     if (!cat) {
-      return res.sendStatus(404);
+      const error = new Error('Cat not found');
+      error.status = 404;
+      return next(error);
     }
 
-    // Autorisointitarkistus
     if (
       res.locals.user.role !== 'admin' &&
       res.locals.user.user_id !== cat.owner
     ) {
-      return res.status(403).json({ message: 'Forbidden' });
+      const error = new Error('Forbidden');
+      error.status = 403;
+      return next(error);
     }
 
     const result = await removeCat(
@@ -136,11 +165,14 @@ const deleteCat = async (req, res, next) => {
       res.locals.user.user_id,
       res.locals.user.role
     );
-    if (result) {
-      res.json({ message: 'Cat item deleted.', result });
-    } else {
-      res.sendStatus(404);
+
+    if (!result) {
+      const error = new Error('Cat not found or delete failed');
+      error.status = 404;
+      return next(error);
     }
+
+    res.json({ message: 'Cat item deleted.', result });
   } catch (error) {
     next(error);
   }

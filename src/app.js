@@ -1,6 +1,10 @@
 import express from 'express';
 import cors from 'cors';
 import api from './api/index.js';
+import {
+  errorHandler,
+  notFoundHandler,
+} from './middlewares/error-handlers.js';
 
 const app = express();
 
@@ -21,5 +25,11 @@ app.use('/uploads', express.static('uploads'));
 
 // Kiinnitetään API-reitit polun /api/v1 alle
 app.use('/api/v1', api);
+
+// Käsitellään tuntemattomat reitit (404)
+app.use(notFoundHandler);
+
+// Keskitetty virheenkäsittelijä (viimeinen middleware ketjussa)
+app.use(errorHandler);
 
 export default app;

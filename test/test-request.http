@@ -120,3 +120,38 @@ Content-Type: application/json
 ### 14. Delete user by ID (Suojattu: vain käyttäjä itse tai admin)
 DELETE http://127.0.0.1:3000/api/v1/users/37
 Authorization: Bearer {{authToken}}
+
+
+### -------------------------------------------------------------
+### VALIDATION & ERROR HANDLING TESTS (Assignment 7)
+### -------------------------------------------------------------
+
+### 15. Unknown route -> 404 JSON error
+GET http://127.0.0.1:3000/api/v1/does-not-exist
+
+### 16. POST user with empty body -> 400 validation error
+POST http://127.0.0.1:3000/api/v1/users
+Content-Type: application/json
+
+{}
+
+### 17. POST user with invalid fields -> 400 validation error
+POST http://127.0.0.1:3000/api/v1/users
+Content-Type: application/json
+
+{
+  "name": "",
+  "username": "ab!",
+  "email": "not-an-email",
+  "password": "short"
+}
+
+### 18. POST cat without file / empty body -> 400 validation error
+POST http://127.0.0.1:3000/api/v1/cats
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+{}
+
+### 19. GET cat with non-numeric ID -> 400 validation error
+GET http://127.0.0.1:3000/api/v1/cats/abc
